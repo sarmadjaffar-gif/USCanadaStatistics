@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>US and Canada economic dashboard</title>
+<meta name="claude:search" content="A dashboard comparing the United States and Canada on inflation, central bank policy rates, money supply, real GDP, unemployment and population. It shows the latest official readings side by side and long-run line charts of CPI inflation and policy rates since 2000. Styled in maroon and orange, refreshed daily from FRED, the Bank of Canada and Statistics Canada.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--m:#7a1428;--o:#e77500;--bg:light-dark(#fff,#140b0d);--ink:light-dark(#1b1214,#f3ecec);--mute:light-dark(#6b5a5d,#b8a7aa);--line:light-dark(#eadfe0,#3a2a2d);--us:light-dark(#7a1428,#e0708a);--ca:#e77500;--card:light-dark(#fff,#1e1215)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+header{background:var(--m);color:#fff;padding:36px 0 30px;border-bottom:6px solid var(--o)}
+h1{font-size:clamp(28px,4.4vw,48px);line-height:1.08;margin:0 0 12px;font-weight:800;max-width:24ch}
+header p{margin:0;color:#f4d9de;max-width:70ch}
+.key{display:flex;flex-wrap:wrap;gap:12px 36px;margin-top:24px}
+.key div{font-size:14px;color:#f4d9de}.key b{display:block;font-size:30px;color:#fff;line-height:1.1}
+.key b span{color:var(--o)}
+h2{font-size:24px;line-height:1.2;margin:0 0 4px}
+section{padding:36px 0 8px}
+.sub{color:var(--mute);margin:0 0 16px;font-size:15px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:28px}
+.chart{border-top:3px solid var(--m);padding-top:14px}
+.ch{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline}
+.ch h3{margin:0;font-size:19px}
+.rng{display:flex;gap:4px}
+.rng button{font:600 14px Manrope,sans-serif;min-height:36px;min-width:44px;padding:0 10px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;cursor:pointer}
+.rng button[aria-pressed=true]{background:var(--m);border-color:var(--m);color:#fff}
+.rng button:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+.legend{display:flex;gap:18px;font-size:14px;color:var(--mute);margin:6px 0}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+svg{display:block;width:100%;height:280px;overflow:visible}
+svg text{fill:var(--mute);font:12px Manrope,sans-serif}
+.tip{font-size:14px;min-height:22px;color:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);border-top:1px solid var(--line)}
+.grid>div{padding:14px 12px 14px 0;border-bottom:1px solid var(--line)}
+.grid .hd{font-weight:700;font-size:14px;color:var(--mute);padding-block:10px}
+.grid .hd.us{color:var(--us)}.grid .hd.ca{color:var(--ca)}
+.lab b{display:block;font-size:17px}.lab span{font-size:13px;color:var(--mute)}
+.v{font-size:clamp(20px,3vw,28px);font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+.v small{font-size:14px;font-weight:600;color:var(--mute)}
+.d{font-size:13px;color:var(--mute)}
+.up{color:var(--o)}.dn{color:var(--us)}
+footer{margin-top:36px;background:var(--m);color:#f4d9de;padding:26px 0 34px;font-size:14px;border-top:6px solid var(--o)}
+footer a{color:#fff}footer ul{padding-left:18px;margin:8px 0 0}
+.warn{background:var(--o);color:#1b1214;padding:8px 12px;border-radius:6px;font-size:14px;margin-top:16px}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid .lab{grid-column:1/-1;padding-bottom:0;border-bottom:0}.grid .hd:first-child{display:none}svg{height:230px}}
+</style>
+</head>
+<body>
+<header><div class="w">
+<h1 id="title">US and Canada: inflation, rates and the real economy</h1>
+<p id="lede">Latest official readings for both economies, refreshed daily.</p>
+<div class="key" id="key"></div>
+<div id="warn"></div>
+</div></header>
+
+<main class="w">
+<section>
+<h2>Inflation and policy rates since 2000</h2>
+<p class="sub">Monthly. CPI is headline all-items inflation, year over year. Policy rate is the Fed funds target (upper bound of the range since December 2008) and the Bank of Canada overnight target, at month end.</p>
+<div class="charts">
+ <div class="chart"><div class="ch"><h3>CPI inflation, % year over year</h3><div class="rng" data-c="cpi"></div></div>
+  <div class="legend"><span><i style="background:var(--us)"></i>United States</span><span><i style="background:var(--ca)"></i>Canada</span></div>
+  <svg id="cpi" role="img" aria-label="Line chart of US and Canada CPI inflation since 2000"></svg><div class="tip" id="cpi-tip"></div></div>
+ <div class="chart"><div class="ch"><h3>Policy interest rate, %</h3><div class="rng" data-c="rate"></div></div>
+  <div class="legend"><span><i style="background:var(--us)"></i>Federal Reserve</span><span><i style="background:var(--ca)"></i>Bank of Canada</span></div>
+  <svg id="rate" role="img" aria-label="Line chart of US and Canada policy rates since 2000"></svg><div class="tip" id="rate-tip"></div></div>
+</div>
+</section>
+
+<section>
+<h2>Latest readings side by side</h2>
+<p class="sub">Each figure shows its reference period and the change from the period noted beneath it.</p>
+<div class="grid" id="grid"></div>
+</section>
+</main>
+
+<footer><div class="w">
+<b>Sources</b>, pulled directly from official APIs: <a href="https://fred.stlouisfed.org/">FRED, Federal Reserve Bank of St. Louis</a>, the <a href="https://www.bankofcanada.ca/valet/docs">Bank of Canada Valet API</a> and <a href="https://www150.statcan.gc.ca/">Statistics Canada</a>.
+<ul id="src"></ul>
+<p id="upd"></p>
+</div></footer>
+
+<script>
+{
+const D=/*__DATA__*/null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ym=d=>d?MON[+d.slice(5,7)-1]+' '+d.slice(0,4):'';
+const qtr=d=>d?'Q'+(Math.floor((+d.slice(5,7)-1)/3)+1)+' '+d.slice(0,4):'';
+const day=d=>d?(+d.slice(8,10))+' '+ym(d):'';
+const f=(v,n=1)=>v==null?'n/a':(+v).toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n});
+const tr=(x,suf,n=1)=>{if(x==null||isNaN(x))return '';x=+x.toFixed(n);const c=x>0?'up':x<0?'dn':'';return `<span class="${c}">${x>0?'+':x<0?'−':''}${f(Math.abs(x),n)}${suf}</span>`};
+const pct=(a,b)=>b?((a/b-1)*100):null;
+const us=D.us||{},ca=D.ca||{};
+
+/* header */
+const g=(o,k)=>o[k]||{};
+const ui=g(us,'cpi').value,ci=g(ca,'cpi').value,ur=g(us,'rate').value,cr=g(ca,'rate').value;
+if(ui!=null&&ci!=null&&ur!=null&&cr!=null){
+ const gap=ur-cr;
+ $('title').textContent=`US inflation runs at ${f(ui)}% against Canada's ${f(ci)}%, with the Fed ${f(Math.abs(gap),2)} points ${gap>=0?'above':'below'} the Bank of Canada`;
+ $('lede').textContent=`Latest official readings for both economies, with long-run history for inflation and policy rates. Data as of ${day(D.updated.slice(0,10))}.`;
+}
+const key=[['US CPI, '+ym(g(us,'cpi').date),f(ui)+'%'],['Canada CPI, '+ym(g(ca,'cpi').date),f(ci)+'%'],
+ ['Fed funds target',`${f(g(us,'rate').low,2)}–${f(ur,2)}%`],['BoC overnight target',f(cr,2)+'%']];
+$('key').innerHTML=key.map(([l,v])=>`<div><b>${esc(v)}</b>${esc(l)}</div>`).join('');
+if(D.warnings&&D.warnings.length)$('warn').innerHTML=`<div class="warn">Some sources did not respond at the last refresh, so their previous readings are shown: ${esc(D.warnings.map(w=>w.split(':')[0]).join(', '))}.</div>`;
+
+/* side-by-side grid */
+const cell=(o,fn)=>{try{return o&&o.value!=null?fn(o):'<div class="v">n/a</div>'}catch(e){return '<div class="v">n/a</div>'}};
+const rows=[
+ ['Inflation (CPI)','All items, year over year',
+  o=>`<div class="v">${f(o.value)}%</div><div class="d">${ym(o.date)} · ${tr(o.value-o.prev_value,' pts')} vs ${ym(o.prev_date)}</div>`,'cpi'],
+ ['Policy interest rate','Central bank target',
+  o=>`<div class="v">${o.low!=null?f(o.low,2)+'–':''}${f(o.value,2)}%</div><div class="d">Last move ${day(o.last_change)} · ${tr(o.value-o.prev_value,' pts',2)}</div>`,'rate'],
+ ['Money supply','US: M2. Canada: M2++, with M2 below',
+  o=>o.unit==='USD billions'
+   ?`<div class="v">US$${f(o.value/1000,2)}<small> trillion</small></div><div class="d">${ym(o.date)} · ${tr(pct(o.value,o.prev_value),'%')} in a year</div>`
+   :`<div class="v">C$${f(o.value/1e6,2)}<small> trillion</small></div><div class="d">${ym(o.date)} · ${tr(pct(o.value,o.prev_value),'%')} in a year · M2 C$${f(o.m2/1e6,2)} trillion</div>`,'money'],
+ ['Real GDP','Chained 2017 dollars, annual rate',
+  o=>o.unit.startsWith('USD')
+   ?`<div class="v">US$${f(o.value/1000,2)}<small> trillion</small></div><div class="d">${qtr(o.date)} · ${tr(o.growth_ann,'%')} annualized · nominal US$${f(o.nominal/1000,2)} trillion</div>`
+   :`<div class="v">C$${f(o.value/1e6,2)}<small> trillion</small></div><div class="d">${qtr(o.date)} · ${tr(o.growth_ann,'%')} annualized</div>`,'gdp'],
+ ['Unemployment rate','Seasonally adjusted',
+  o=>`<div class="v">${f(o.value)}%</div><div class="d">${ym(o.date)} · ${tr(o.value-o.prev_value,' pts')} vs ${ym(o.prev_date)}</div>`,'unemp'],
+ ['Population','Latest official estimate',
+  o=>{const m=o.unit==='thousands'?o.value/1000:o.value/1e6;return `<div class="v">${f(m,2)}<small> million</small></div><div class="d">${o.unit==='thousands'?ym(o.date):qtr(o.date)} · ${tr(pct(o.value,o.prev_value),'%',2)} in a year</div>`},'pop'],
+];
+$('grid').innerHTML='<div class="hd">Measure</div><div class="hd us">United States</div><div class="hd ca">Canada</div>'+
+ rows.map(([l,s,fn,k])=>`<div class="lab"><b>${l}</b><span>${s}</span></div><div>${cell(us[k],fn)}</div><div>${cell(ca[k],fn)}</div>`).join('');
+$('src').innerHTML=rows.flatMap(([l,,,k])=>[us[k],ca[k]].filter(Boolean).map(o=>`<li>${esc(o.src)}</li>`)).join('');
+$('upd').textContent='Last refreshed '+D.updated.replace('T',' ').replace('Z',' UTC')+'.';
+
+/* charts */
+const H=D.history||{},R={cpi:'all',rate:'all'};
+const RANGES=[['5y',5],['10y',10],['All','all']];
+const NS='http://www.w3.org/2000/svg';
+function draw(id){
+ const svg=$(id),W=svg.clientWidth,Ht=svg.clientHeight,pad={l:34,r:10,t:10,b:24};
+ if(!W)return;
+ const yrs=R[id],last=[H[id]?.us,H[id]?.ca].flat().filter(Boolean).map(p=>p[0]).sort().pop()||'2000-01-01';
+ const from=yrs==='all'?'2000-01-01':(+last.slice(0,4)-yrs)+last.slice(4);
+ const ser=[['us','var(--us)'],['ca','var(--ca)']].map(([k,c])=>({k,c,p:(H[id]?.[k]||[]).filter(p=>p[0]>=from)}));
+ const all=ser.flatMap(s=>s.p);if(!all.length){svg.innerHTML='';return}
+ const t=d=>new Date(d+'T00:00').getTime(),t0=t(from),t1=t(last);
+ let lo=Math.min(0,...all.map(p=>p[1])),hi=Math.max(...all.map(p=>p[1]));
+ const step=(hi-lo)>8?2:1;lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
+ const X=d=>pad.l+(t(d)-t0)/(t1-t0||1)*(W-pad.l-pad.r),Y=v=>pad.t+(hi-v)/(hi-lo||1)*(Ht-pad.t-pad.b);
+ let s='';
+ for(let v=lo;v<=hi+1e-9;v+=step)s+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" ${v===0?'stroke-width="1.5" stroke="var(--mute)"':''}/><text x="${pad.l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+ const y0=+from.slice(0,4),y1=+last.slice(0,4),ys=Math.max(1,Math.ceil((y1-y0)/Math.max(2,Math.floor(W/70))));
+ for(let y=Math.ceil(y0/ys)*ys;y<=y1;y+=ys){const x=X(y+'-01-01');if(x>=pad.l&&x<=W-pad.r-14)s+=`<text x="${x}" y="${Ht-6}" text-anchor="middle">${y}</text>`}
+ for(const se of ser){if(!se.p.length)continue;
+  const d=id==='rate'?se.p.map((p,i)=>(i?`H${X(p[0]).toFixed(1)}V`:`M${X(p[0]).toFixed(1)},`)+Y(p[1]).toFixed(1)).join(''):se.p.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('');
+  s+=`<path d="${d}" fill="none" stroke="${se.c}" stroke-width="2.25" stroke-linejoin="round"/>`}
+ s+=`<line id="${id}-x" y1="${pad.t}" y2="${Ht-pad.b}" stroke="var(--mute)" stroke-dasharray="3 3" visibility="hidden"/>`+ser.map(se=>`<circle id="${id}-${se.k}" r="4" fill="${se.c}" visibility="hidden"/>`).join('');
+ svg.innerHTML=s;
+ const tip=$(id+'-tip'),nm=id==='cpi'?['US','Canada']:['Fed','BoC'];
+ const show=e=>{const r=svg.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
+  const tm=t0+(cx-pad.l)/(W-pad.l-pad.r)*(t1-t0);let out=[],dt='';
+  ser.forEach((se,i)=>{if(!se.p.length)return;let b=se.p[0];for(const p of se.p){if(t(p[0])<=tm)b=p;else break}
+   const c=$(`${id}-${se.k}`);c.setAttribute('cx',X(b[0]));c.setAttribute('cy',Y(b[1]));c.setAttribute('visibility','visible');dt=ym(b[0]);
+   out.push(`<b style="color:${se.c}">${nm[i]} ${f(b[1],id==='rate'?2:1)}%</b>`)});
+  const xl=$(id+'-x');xl.setAttribute('x1',cx);xl.setAttribute('x2',cx);xl.setAttribute('visibility','visible');
+  tip.innerHTML=esc(dt)+' · '+out.join(' · ')};
+ svg.onpointermove=show;svg.onpointerdown=show;
+ svg.onpointerleave=()=>{svg.querySelectorAll('circle,#'+id+'-x').forEach(n=>n.setAttribute('visibility','hidden'));tip.textContent=''};
+}
+document.querySelectorAll('.rng').forEach(box=>{const id=box.dataset.c;
+ box.innerHTML=RANGES.map(([l,v])=>`<button type="button" data-v="${v}" aria-pressed="${v===R[id]}">${l}</button>`).join('');
+ box.onclick=e=>{const b=e.target.closest('button');if(!b)return;R[id]=b.dataset.v==='all'?'all':+b.dataset.v;
+  box.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw(id)}});
+const ro=new ResizeObserver(()=>{draw('cpi');draw('rate')});ro.observe($('cpi'));ro.observe($('rate'));
+}
+</script>
+</body>
+</html>
