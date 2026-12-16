@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>US and Canada economic dashboard</title>
-<meta name="claude:search" content="A dashboard comparing the United States and Canada on inflation, central bank policy rates, money supply, real GDP, unemployment and population. It shows the latest official readings side by side and long-run line charts of CPI inflation and policy rates since 2000. Styled in maroon and orange, refreshed daily from FRED, the Bank of Canada and Statistics Canada.">
+<meta name="claude:search" content="A dashboard comparing the United States and Canada on inflation, central bank policy rates, money supply, real and nominal GDP with quarterly growth, unemployment and population. It shows the latest official readings side by side and long-run line charts of CPI inflation and policy rates since 2000. Styled in maroon and orange, refreshed daily from FRED, the Bank of Canada and Statistics Canada.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -44,6 +44,20 @@ svg text{fill:var(--mute);font:12px Manrope,sans-serif}
 .v small{font-size:14px;font-weight:600;color:var(--mute)}
 .d{font-size:13px;color:var(--mute)}
 .up{color:var(--o)}.dn{color:var(--us)}
+.h3{font-size:19px;margin:8px 0 0}
+.bars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;height:220px;border-bottom:1.5px solid var(--mute);position:relative;margin-top:10px}
+.bars .q{display:flex;flex-direction:column;height:100%;justify-content:flex-end}
+.bars .pr{display:flex;gap:3px;align-items:flex-end;height:calc(100% - 8px)}
+.bars .pr div{flex:1;border-radius:3px 3px 0 0;position:relative;min-height:2px}
+.bars .pr div span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;white-space:nowrap;color:var(--ink)}
+.bars .pr div.neg{background-image:repeating-linear-gradient(45deg,transparent 0 4px,rgba(255,255,255,.45) 4px 6px)}
+.ql{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;font-size:12px;color:var(--mute);text-align:center;margin-top:6px}
+.qt{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:28px;margin-top:26px}
+.qt h4{margin:0 0 6px;font-size:17px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:7px 8px 7px 0;text-align:right;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:600}th:first-child,td:first-child{text-align:left}
+@media(max-width:600px){.bars .pr div span{font-size:10px}}
 footer{margin-top:36px;background:var(--m);color:#f4d9de;padding:26px 0 34px;font-size:14px;border-top:6px solid var(--o)}
 footer a{color:#fff}footer ul{padding-left:18px;margin:8px 0 0}
 .warn{background:var(--o);color:#1b1214;padding:8px 12px;border-radius:6px;font-size:14px;margin-top:16px}
@@ -76,6 +90,14 @@ footer a{color:#fff}footer ul{padding-left:18px;margin:8px 0 0}
 <h2>Latest readings side by side</h2>
 <p class="sub">Each figure shows its reference period and the change from the period noted beneath it.</p>
 <div class="grid" id="grid"></div>
+</section>
+<section>
+<h2>GDP by quarter</h2>
+<p class="sub">Last eight quarters, seasonally adjusted at annual rates. Growth is quarter over quarter, annualized.</p>
+<h3 class="h3">Real GDP growth, % annualized</h3>
+<div class="legend"><span><i style="background:var(--us)"></i>United States</span><span><i style="background:var(--ca)"></i>Canada</span></div>
+<div class="bars" id="qbars"></div>
+<div class="qt" id="qtables"></div>
 </section>
 </main>
 
@@ -124,9 +146,9 @@ const rows=[
    ?`<div class="v">US$${f(o.value/1000,2)}<small> trillion</small></div><div class="d">${ym(o.date)} · ${tr(pct(o.value,o.prev_value),'%')} in a year</div>`
    :`<div class="v">C$${f(o.value/1e6,2)}<small> trillion</small></div><div class="d">${ym(o.date)} · ${tr(pct(o.value,o.prev_value),'%')} in a year · M2 C$${f(o.m2/1e6,2)} trillion</div>`,'money'],
  ['Real GDP','Chained 2017 dollars, annual rate',
-  o=>o.unit.startsWith('USD')
-   ?`<div class="v">US$${f(o.value/1000,2)}<small> trillion</small></div><div class="d">${qtr(o.date)} · ${tr(o.growth_ann,'%')} annualized · nominal US$${f(o.nominal/1000,2)} trillion</div>`
-   :`<div class="v">C$${f(o.value/1e6,2)}<small> trillion</small></div><div class="d">${qtr(o.date)} · ${tr(o.growth_ann,'%')} annualized</div>`,'gdp'],
+  o=>`<div class="v">${o.unit.startsWith('USD')?'US$'+f(o.value/1000,2):'C$'+f(o.value/1e6,2)}<small> trillion</small></div><div class="d">${qtr(o.date)} · ${tr(o.growth_ann,'%')} annualized · ${tr(o.real_yoy,'%')} vs a year earlier</div>`,'gdp'],
+ ['Nominal GDP','Current dollars, annual rate',
+  o=>`<div class="v">${o.unit.startsWith('USD')?'US$'+f(o.nominal/1000,2):'C$'+f(o.nominal/1e6,2)}<small> trillion</small></div><div class="d">${qtr(o.date)} · ${tr(o.nominal_ann,'%')} annualized</div>`,'gdp'],
  ['Unemployment rate','Seasonally adjusted',
   o=>`<div class="v">${f(o.value)}%</div><div class="d">${ym(o.date)} · ${tr(o.value-o.prev_value,' pts')} vs ${ym(o.prev_date)}</div>`,'unemp'],
  ['Population','Latest official estimate',
@@ -176,6 +198,23 @@ document.querySelectorAll('.rng').forEach(box=>{const id=box.dataset.c;
  box.innerHTML=RANGES.map(([l,v])=>`<button type="button" data-v="${v}" aria-pressed="${v===R[id]}">${l}</button>`).join('');
  box.onclick=e=>{const b=e.target.closest('button');if(!b)return;R[id]=b.dataset.v==='all'?'all':+b.dataset.v;
   box.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw(id)}});
+
+/* quarterly GDP */
+{
+ const qs=k=>(D[k]&&D[k].gdp&&D[k].gdp.quarters)||[];
+ const uq=qs('us'),cq=qs('ca');
+ const dates=[...new Set([...uq,...cq].map(q=>q.date))].sort().slice(-8);
+ const get=(a,d)=>a.find(q=>q.date===d);
+ const vals=dates.flatMap(d=>[get(uq,d),get(cq,d)].filter(Boolean).map(q=>q.real_ann));
+ const mx=Math.max(1,...vals.map(Math.abs));
+ const bar=(q,c)=>q?`<div class="${q.real_ann<0?'neg':''}" style="height:${Math.abs(q.real_ann)/mx*88}%;background-color:${c}" title="${f(q.real_ann)}%"><span>${f(q.real_ann)}</span></div>`:'<div style="visibility:hidden"></div>';
+ $('qbars').innerHTML=dates.map(d=>`<div class="q"><div class="pr">${bar(get(uq,d),'var(--us)')}${bar(get(cq,d),'var(--ca)')}</div></div>`).join('');
+ $('qbars').insertAdjacentHTML('afterend',`<div class="ql">${dates.map(d=>`<span>${qtr(d)}</span>`).join('')}</div><p class="sub" style="margin-top:8px">Striped bars are contractions; their height shows the size of the fall.</p>`);
+ const tbl=(nm,a,usd)=>{const t=v=>usd?f(v/1000,2):f(v/1e6,2),cur=usd?'US$':'C$';
+  return `<div><h4>${nm}</h4><div class="scroll"><table><thead><tr><th>Quarter</th><th>Real GDP, ${cur}T</th><th>Real, % ann.</th><th>Nominal GDP, ${cur}T</th><th>Nominal, % ann.</th></tr></thead><tbody>${
+  a.slice().reverse().map(q=>`<tr><td>${qtr(q.date)}</td><td>${t(q.real)}</td><td>${tr(q.real_ann,'')}</td><td>${t(q.nominal)}</td><td>${tr(q.nominal_ann,'')}</td></tr>`).join('')}</tbody></table></div></div>`};
+ $('qtables').innerHTML=tbl('United States',uq,true)+tbl('Canada',cq,false);
+}
 const ro=new ResizeObserver(()=>{draw('cpi');draw('rate')});ro.observe($('cpi'));ro.observe($('rate'));
 }
 </script>

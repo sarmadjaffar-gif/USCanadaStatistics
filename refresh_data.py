@@ -93,6 +93,29 @@ def q_growth_ann(series):
     return round(((b / a) ** 4 - 1) * 100, 1)
 
 
+def gdp_block(real, nom, unit, src, n=8):
+    """Latest real and nominal GDP plus the last n quarters with growth rates."""
+    r, nm = dict(real), dict(nom)
+    dates = sorted(set(r) & set(nm))
+    quarters = []
+    for i, d in enumerate(dates):
+        if i == 0:
+            continue
+        p = dates[i - 1]
+        y = f"{int(d[:4]) - 1}{d[4:]}"
+        quarters.append({
+            "date": d, "real": r[d], "nominal": nm[d],
+            "real_ann": round(((r[d] / r[p]) ** 4 - 1) * 100, 1),
+            "nominal_ann": round(((nm[d] / nm[p]) ** 4 - 1) * 100, 1),
+            "real_yoy": round((r[d] / r[y] - 1) * 100, 1) if y in r else None,
+        })
+    q = quarters[-n:]
+    last = q[-1]
+    return {"date": last["date"], "value": last["real"], "growth_ann": last["real_ann"],
+            "nominal": last["nominal"], "nominal_ann": last["nominal_ann"], "real_yoy": last["real_yoy"],
+            "unit": unit, "quarters": q, "src": src}
+
+
 # ---------- build
 def build(old):
     data = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "warnings": []}
@@ -157,15 +180,16 @@ def build(old):
 
     # --- Real GDP (quarterly, SAAR)
     def us_gdp():
-        s = fred("GDPC1", "2023-01-01")
-        nom = fred("GDP", "2023-01-01")
-        us["gdp"] = {**latest(s), "growth_ann": q_growth_ann(s), "nominal": nom[-1][1], "unit": "USD billions, chained 2017",
-                     "src": "BEA real GDP, SAAR (FRED: GDPC1); nominal (GDP)"}
+        real = fred("GDPC1", "2022-01-01")
+        nom = fred("GDP", "2022-01-01")
+        us["gdp"] = gdp_block(real, nom, "USD billions",
+                              "BEA GDP, SAAR: real chained 2017 (FRED: GDPC1), nominal current dollars (FRED: GDP)")
 
     def ca_gdp():
-        s = statcan_vector(62305752, 8)
-        ca["gdp"] = {**latest(s), "growth_ann": q_growth_ann(s), "unit": "CAD millions, chained 2017",
-                     "src": "Statistics Canada real GDP, SAAR (table 36-10-0104, v62305752)"}
+        real = statcan_vector(62305752, 14)
+        nom = statcan_vector(62305783, 14)
+        ca["gdp"] = gdp_block(real, nom, "CAD millions",
+                              "Statistics Canada GDP at market prices, SAAR (table 36-10-0104): real chained 2017 v62305752, nominal v62305783")
 
     # --- Unemployment rate
     def us_unemp():

@@ -1,6 +1,6 @@
 # US–Canada economic dashboard
 
-A single-page dashboard comparing the United States and Canada on CPI inflation, policy interest rates, money supply, real GDP, unemployment and population, with history charts for CPI and policy rates since 2000. Styled in maroon and Princeton orange.
+A single-page dashboard comparing the United States and Canada on CPI inflation, policy interest rates, money supply, real and nominal GDP (with the last eight quarters and annualized growth), unemployment and population, with history charts for CPI and policy rates since 2000. Styled in maroon and Princeton orange.
 
 ## How it works
 
@@ -25,7 +25,8 @@ To change the look, edit `template.html` (not `index.html`, which is regenerated
 | CPI, % y/y | CPIAUCSL | Bank of Canada Valet V41690973 (StatCan total CPI) |
 | Policy rate | DFEDTARU / DFEDTARL (DFEDTAR before Dec 2008) | Valet V39079; before Apr 2009, Bank Rate V122530 − 0.25 |
 | Money supply | M2SL | Valet V41552801 (M2++), V41552796 (M2) |
-| Real GDP | GDPC1 (and GDP, nominal) | StatCan v62305752, table 36-10-0104 |
+| Real GDP | GDPC1 | StatCan v62305752, table 36-10-0104 |
+| Nominal GDP | GDP | StatCan v62305783, table 36-10-0104 |
 | Unemployment | UNRATE | StatCan v2062815, table 14-10-0287 |
 | Population | POPTHM | StatCan table 17-10-0009 (v1), CSV download |
 
