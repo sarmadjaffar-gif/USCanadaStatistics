@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>US and Canada economic dashboard</title>
-<meta name="claude:search" content="A dashboard comparing the United States and Canada on inflation, central bank policy rates, money supply, real and nominal GDP with quarterly growth, unemployment and population, plus the USD/CAD exchange rate and the bitcoin price in US dollars. It shows the latest official readings side by side and long-run line charts of CPI inflation, policy rates, USD/CAD and bitcoin. Styled in maroon and orange, refreshed daily from FRED, the Bank of Canada, Statistics Canada and Coinbase.">
+<meta name="claude:search" content="A dashboard comparing the United States and Canada on inflation, central bank policy rates, money supply, real and nominal GDP with quarterly growth, unemployment and population, plus the USD/CAD exchange rate and the bitcoin and Ethereum prices in US dollars. It shows the latest official readings side by side and long-run line charts of CPI inflation, policy rates, USD/CAD, bitcoin and Ethereum. Styled in maroon and orange, refreshed daily from FRED, the Bank of Canada, Statistics Canada and Coinbase.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -18,12 +18,12 @@ h1{font-size:clamp(28px,4.4vw,48px);line-height:1.08;margin:0 0 12px;font-weight
 header p{margin:0;color:#f4d9de;max-width:70ch}
 .key{display:flex;flex-wrap:wrap;gap:12px 36px;margin-top:24px}
 .key div{font-size:14px;color:#f4d9de}.key b{display:block;font-size:30px;color:#fff;line-height:1.1}
-.key b span{color:var(--o)}
+.key b span{color:var(--o)}.key .br{flex-basis:100%;height:0;margin-top:-12px}
 h2{font-size:24px;line-height:1.2;margin:0 0 4px}
 section{padding:36px 0 8px}
 .sub{color:var(--mute);margin:0 0 16px;font-size:15px}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:28px}
-.chart{border-top:3px solid var(--m);padding-top:14px}
+.chart{border-top:3px solid var(--m);padding-top:14px}.chart.wide{grid-column:1/-1}
 .ch{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline}
 .ch h3{margin:0;font-size:19px}
 .rng{display:flex;gap:4px}
@@ -88,15 +88,18 @@ footer a{color:#fff}footer ul{padding-left:18px;margin:8px 0 0}
 </section>
 
 <section>
-<h2>Currency and bitcoin</h2>
-<p class="sub">The figures at the top of each chart are current prices when a live feed is available, with the last daily close beneath. The charts show daily closes, with month ends before the last year. The exchange rate is Canadian dollars per US dollar, so a rising line means a stronger US dollar. Bitcoin is in US dollars on a log scale, so equal heights are equal percentage moves.</p>
+<h2>Currency, bitcoin and Ethereum</h2>
+<p class="sub">The figures at the top of each chart are current prices when a live feed is available, with the last daily close beneath. The charts show daily closes, with month ends before the last year. The exchange rate is Canadian dollars per US dollar, so a rising line means a stronger US dollar. Bitcoin and Ethereum are in US dollars on log scales, so equal heights are equal percentage moves.</p>
 <div class="charts">
- <div class="chart"><div class="ch"><h3>USD/CAD exchange rate</h3><div class="rng" data-c="fx"></div></div>
+ <div class="chart wide"><div class="ch"><h3>USD/CAD exchange rate</h3><div class="rng" data-c="fx"></div></div>
   <div class="mk" id="fx-now"></div>
   <svg id="fx" role="img" aria-label="Line chart of the US dollar in Canadian dollars since 2000"></svg><div class="tip" id="fx-tip"></div></div>
  <div class="chart"><div class="ch"><h3>Bitcoin price, US$</h3><div class="rng" data-c="btc"></div></div>
   <div class="mk" id="btc-now"></div>
   <svg id="btc" role="img" aria-label="Line chart of the bitcoin price in US dollars since 2015, log scale"></svg><div class="tip" id="btc-tip"></div></div>
+ <div class="chart"><div class="ch"><h3>Ethereum price, US$</h3><div class="rng" data-c="eth"></div></div>
+  <div class="mk" id="eth-now"></div>
+  <svg id="eth" role="img" aria-label="Line chart of the Ethereum price in US dollars since 2016, log scale"></svg><div class="tip" id="eth-tip"></div></div>
 </div>
 </section>
 
@@ -116,7 +119,7 @@ footer a{color:#fff}footer ul{padding-left:18px;margin:8px 0 0}
 </main>
 
 <footer><div class="w">
-<b>Sources</b>, pulled directly from official APIs: <a href="https://fred.stlouisfed.org/">FRED, Federal Reserve Bank of St. Louis</a>, the <a href="https://www.bankofcanada.ca/valet/docs">Bank of Canada Valet API</a> and <a href="https://www150.statcan.gc.ca/">Statistics Canada</a>, with bitcoin from <a href="https://fred.stlouisfed.org/series/CBBTCUSD">Coinbase via FRED</a>. Live USD/CAD and bitcoin prices come from <a href="https://docs.cdp.coinbase.com/coinbase-app/track-apis/prices">Coinbase</a>.
+<b>Sources</b>, pulled directly from official APIs: <a href="https://fred.stlouisfed.org/">FRED, Federal Reserve Bank of St. Louis</a>, the <a href="https://www.bankofcanada.ca/valet/docs">Bank of Canada Valet API</a> and <a href="https://www150.statcan.gc.ca/">Statistics Canada</a>, with <a href="https://fred.stlouisfed.org/series/CBBTCUSD">bitcoin</a> and <a href="https://fred.stlouisfed.org/series/CBETHUSD">Ethereum</a> from Coinbase via FRED. Live USD/CAD, bitcoin and Ethereum prices come from <a href="https://docs.cdp.coinbase.com/coinbase-app/track-apis/prices">Coinbase</a>.
 <ul id="src"></ul>
 <p id="upd"></p>
 </div></footer>
@@ -143,11 +146,11 @@ if(ui!=null&&ci!=null&&ur!=null&&cr!=null){
  $('title').textContent=`US inflation runs at ${f(ui)}% against Canada's ${f(ci)}%, with the Fed ${f(Math.abs(gap),2)} points ${gap>=0?'above':'below'} the Bank of Canada`;
  $('lede').textContent=`Latest official readings for both economies, with long-run history for inflation and policy rates. Data as of ${day(D.updated.slice(0,10))}.`;
 }
-const mk=D.mkt||{},fx=mk.fx||{},btc=mk.btc||{};
+const mk=D.mkt||{},fx=mk.fx||{},btc=mk.btc||{},eth=mk.eth||{};
 const key=[['US CPI, '+ym(g(us,'cpi').date),f(ui)+'%'],['Canada CPI, '+ym(g(ca,'cpi').date),f(ci)+'%'],
  ['Fed funds target',`${f(g(us,'rate').low,2)}–${f(ur,2)}%`],['BoC overnight target',f(cr,2)+'%'],
- ...(fx.value!=null?[['USD/CAD, '+day(fx.date),f(fx.value,4),'fx']]:[]),...(btc.value!=null?[['Bitcoin, '+day(btc.date),'US$'+f(btc.value,0),'btc']]:[])];
-$('key').innerHTML=key.map(([l,v,id])=>`<div${id?` id="key-${id}"`:''}><b>${esc(v)}</b>${esc(l)}</div>`).join('');
+ ...(fx.value!=null?[['USD/CAD, '+day(fx.date),f(fx.value,4),'fx']]:[]),...(btc.value!=null?[['Bitcoin, '+day(btc.date),'US$'+f(btc.value,0),'btc']]:[]),...(eth.value!=null?[['Ethereum, '+day(eth.date),'US$'+f(eth.value,2),'eth']]:[])];
+$('key').innerHTML=key.map(([l,v,id],i)=>`${i===4?'<div class="br"></div>':''}<div${id?` id="key-${id}"`:''}><b>${esc(v)}</b>${esc(l)}</div>`).join('');
 if(D.warnings&&D.warnings.length)$('warn').innerHTML=`<div class="warn">Some sources did not respond at the last refresh, so their previous readings are shown: ${esc(D.warnings.map(w=>w.split(':')[0]).join(', '))}.</div>`;
 
 /* side-by-side grid */
@@ -172,19 +175,21 @@ const rows=[
 ];
 $('grid').innerHTML='<div class="hd">Measure</div><div class="hd us">United States</div><div class="hd ca">Canada</div>'+
  rows.map(([l,s,fn,k])=>`<div class="lab"><b>${l}</b><span>${s}</span></div><div>${cell(us[k],fn)}</div><div>${cell(ca[k],fn)}</div>`).join('');
-$('src').innerHTML=rows.flatMap(([l,,,k])=>[us[k],ca[k]].filter(Boolean).map(o=>`<li>${esc(o.src)}</li>`)).filter((x,i,a)=>a.indexOf(x)===i).concat([fx,btc].filter(o=>o.src).map(o=>`<li>${esc(o.src)}</li>`)).join('');
+$('src').innerHTML=rows.flatMap(([l,,,k])=>[us[k],ca[k]].filter(Boolean).map(o=>`<li>${esc(o.src)}</li>`)).filter((x,i,a)=>a.indexOf(x)===i).concat([fx,btc,eth].filter(o=>o.src).map(o=>`<li>${esc(o.src)}</li>`)).join('');
 
 /* market snapshot lines */
 const chg=(o,k,n)=>o[k+'_value']?tr(pct(o.value,o[k+'_value']),'%',n):'n/a';
 const snap=(o,val)=>o.value==null?'<div class="v">n/a</div>':`<div class="v">${val}</div><div class="d"><span>${day(o.date)}</span><span>${chg(o,'d1',2)} on the day</span><span>${chg(o,'m1',1)} in a month</span><span>${chg(o,'ytd',1)} this year</span><span>${chg(o,'y1',1)} in a year</span></div>`;
 $('fx-now').innerHTML=snap(fx,`${f(fx.value,4)}<small>C$ per US$</small>`);
 $('btc-now').innerHTML=snap(btc,`US$${f(btc.value,0)}`);
+$('eth-now').innerHTML=snap(eth,`US$${f(eth.value,2)}`);
 
 /* live prices: fetched by the browser each minute; if that fails, the daily closes above stay */
 const CB='https://api.coinbase.com/v2/';
 const LIVE={
  fx:{o:fx,url:CB+'exchange-rates?currency=USD',read:j=>j.data.rates.CAD,name:'USD/CAD',num:v=>f(v,4),big:v=>`${f(v,4)}<small>C$ per US$</small>`},
- btc:{o:btc,url:CB+'prices/BTC-USD/spot',read:j=>j.data.amount,name:'Bitcoin',num:v=>'US$'+f(v,0),big:v=>'US$'+f(v,0)}};
+ btc:{o:btc,url:CB+'prices/BTC-USD/spot',read:j=>j.data.amount,name:'Bitcoin',num:v=>'US$'+f(v,0),big:v=>'US$'+f(v,0)},
+ eth:{o:eth,url:CB+'prices/ETH-USD/spot',read:j=>j.data.amount,name:'Ethereum',num:v=>'US$'+f(v,2),big:v=>'US$'+f(v,2)}};
 async function live(id){
  const c=LIVE[id],o=c.o;if(o.value==null)return;
  try{
@@ -201,12 +206,13 @@ goLive();setInterval(goLive,60000);document.addEventListener('visibilitychange',
 $('upd').textContent='Last refreshed '+D.updated.replace('T',' ').replace('Z',' UTC')+'.';
 
 /* charts */
-const H=D.history||{},R={cpi:'all',rate:'all',fx:'all',btc:'all'};
+const H=D.history||{},R={cpi:'all',rate:'all',fx:'all',btc:'all',eth:'all'};
 const CFG={
  cpi:{ser:[['us','var(--us)','US'],['ca','var(--ca)','Canada']],rng:[['5y',5],['10y',10],['All','all']],zero:true,val:v=>f(v,1)+'%'},
  rate:{ser:[['us','var(--us)','Fed'],['ca','var(--ca)','BoC']],rng:[['5y',5],['10y',10],['All','all']],zero:true,stepped:true,val:v=>f(v,2)+'%'},
  fx:{ser:[['usdcad','var(--us)','US$1 =']],rng:[['1y',1],['5y',5],['All','all']],val:v=>'C$'+f(v,4),tick:v=>v.toFixed(2)},
- btc:{ser:[['usd','var(--ca)','Bitcoin']],rng:[['1y',1],['5y',5],['All','all']],log:true,val:v=>'US$'+f(v,0),tick:v=>v>=1e6?'$'+(v/1e6)+'M':v>=1000?'$'+(v/1000)+'k':'$'+v}};
+ btc:{ser:[['usd','var(--ca)','Bitcoin']],rng:[['1y',1],['5y',5],['All','all']],log:true,val:v=>'US$'+f(v,0),tick:v=>v>=1e6?'$'+(v/1e6)+'M':v>=1000?'$'+(v/1000)+'k':'$'+v},
+ eth:{ser:[['usd','var(--us)','Ethereum']],rng:[['1y',1],['5y',5],['All','all']],log:true,val:v=>'US$'+f(v,2),tick:v=>v>=1000?'$'+(v/1000)+'k':'$'+v}};
 const nice=(lo,hi)=>{const r=(hi-lo)||1,e=Math.pow(10,Math.floor(Math.log10(r/5))),m=r/5/e,st=(m>5?10:m>2?5:m>1?2:1)*e;return [Math.floor(lo/st)*st,Math.ceil(hi/st)*st,st]};
 const NS='http://www.w3.org/2000/svg';
 function draw(id){
@@ -272,7 +278,7 @@ document.querySelectorAll('.rng').forEach(box=>{const id=box.dataset.c;
   a.slice().reverse().map(q=>`<tr><td>${qtr(q.date)}</td><td>${t(q.real)}</td><td>${tr(q.real_ann,'')}</td><td>${t(q.nominal)}</td><td>${tr(q.nominal_ann,'')}</td></tr>`).join('')}</tbody></table></div></div>`};
  $('qtables').innerHTML=tbl('United States',uq,true)+tbl('Canada',cq,false);
 }
-const IDS=['cpi','rate','fx','btc'],ro=new ResizeObserver(()=>IDS.forEach(draw));IDS.forEach(id=>ro.observe($(id)));
+const IDS=['cpi','rate','fx','btc','eth'],ro=new ResizeObserver(()=>IDS.forEach(draw));IDS.forEach(id=>ro.observe($(id)));
 }
 </script>
 </body>
