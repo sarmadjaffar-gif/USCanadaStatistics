@@ -15,7 +15,7 @@ Usage: python3 refresh_data.py [output_dir]
 If a single source fails, the previous value from data.json is kept and the
 failure is listed under "warnings", so one outage never blanks the page.
 """
-import csv, io, json, sys, urllib.request, zipfile
+import csv, io, json, sys, time, urllib.request, zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -35,6 +35,7 @@ def get(url, data=None, headers=None):
         except Exception:
             if attempt == 2:
                 raise
+            time.sleep(5 * (attempt + 1))  # FRED sometimes refuses requests for a short while
 
 
 # ---------- source readers: each returns [(YYYY-MM-DD, float), ...] ascending

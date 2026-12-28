@@ -89,7 +89,7 @@ footer a{color:#fff}footer ul{padding-left:18px;margin:8px 0 0}
 
 <section>
 <h2>Currency and bitcoin</h2>
-<p class="sub">Daily closes, shown month end before the last year. The exchange rate is Canadian dollars per US dollar, so a rising line means a stronger US dollar. Bitcoin is in US dollars on a log scale, so equal heights are equal percentage moves.</p>
+<p class="sub">The figures at the top of each chart are current prices when a live feed is available, with the last daily close beneath. The charts show daily closes, with month ends before the last year. The exchange rate is Canadian dollars per US dollar, so a rising line means a stronger US dollar. Bitcoin is in US dollars on a log scale, so equal heights are equal percentage moves.</p>
 <div class="charts">
  <div class="chart"><div class="ch"><h3>USD/CAD exchange rate</h3><div class="rng" data-c="fx"></div></div>
   <div class="mk" id="fx-now"></div>
@@ -116,7 +116,7 @@ footer a{color:#fff}footer ul{padding-left:18px;margin:8px 0 0}
 </main>
 
 <footer><div class="w">
-<b>Sources</b>, pulled directly from official APIs: <a href="https://fred.stlouisfed.org/">FRED, Federal Reserve Bank of St. Louis</a>, the <a href="https://www.bankofcanada.ca/valet/docs">Bank of Canada Valet API</a> and <a href="https://www150.statcan.gc.ca/">Statistics Canada</a>, with bitcoin from <a href="https://fred.stlouisfed.org/series/CBBTCUSD">Coinbase via FRED</a>.
+<b>Sources</b>, pulled directly from official APIs: <a href="https://fred.stlouisfed.org/">FRED, Federal Reserve Bank of St. Louis</a>, the <a href="https://www.bankofcanada.ca/valet/docs">Bank of Canada Valet API</a> and <a href="https://www150.statcan.gc.ca/">Statistics Canada</a>, with bitcoin from <a href="https://fred.stlouisfed.org/series/CBBTCUSD">Coinbase via FRED</a>. Live USD/CAD and bitcoin prices come from <a href="https://docs.cdp.coinbase.com/coinbase-app/track-apis/prices">Coinbase</a>.
 <ul id="src"></ul>
 <p id="upd"></p>
 </div></footer>
@@ -146,8 +146,8 @@ if(ui!=null&&ci!=null&&ur!=null&&cr!=null){
 const mk=D.mkt||{},fx=mk.fx||{},btc=mk.btc||{};
 const key=[['US CPI, '+ym(g(us,'cpi').date),f(ui)+'%'],['Canada CPI, '+ym(g(ca,'cpi').date),f(ci)+'%'],
  ['Fed funds target',`${f(g(us,'rate').low,2)}–${f(ur,2)}%`],['BoC overnight target',f(cr,2)+'%'],
- ...(fx.value!=null?[['USD/CAD, '+day(fx.date),f(fx.value,4)]]:[]),...(btc.value!=null?[['Bitcoin, '+day(btc.date),'US$'+f(btc.value,0)]]:[])];
-$('key').innerHTML=key.map(([l,v])=>`<div><b>${esc(v)}</b>${esc(l)}</div>`).join('');
+ ...(fx.value!=null?[['USD/CAD, '+day(fx.date),f(fx.value,4),'fx']]:[]),...(btc.value!=null?[['Bitcoin, '+day(btc.date),'US$'+f(btc.value,0),'btc']]:[])];
+$('key').innerHTML=key.map(([l,v,id])=>`<div${id?` id="key-${id}"`:''}><b>${esc(v)}</b>${esc(l)}</div>`).join('');
 if(D.warnings&&D.warnings.length)$('warn').innerHTML=`<div class="warn">Some sources did not respond at the last refresh, so their previous readings are shown: ${esc(D.warnings.map(w=>w.split(':')[0]).join(', '))}.</div>`;
 
 /* side-by-side grid */
@@ -179,6 +179,25 @@ const chg=(o,k,n)=>o[k+'_value']?tr(pct(o.value,o[k+'_value']),'%',n):'n/a';
 const snap=(o,val)=>o.value==null?'<div class="v">n/a</div>':`<div class="v">${val}</div><div class="d"><span>${day(o.date)}</span><span>${chg(o,'d1',2)} on the day</span><span>${chg(o,'m1',1)} in a month</span><span>${chg(o,'ytd',1)} this year</span><span>${chg(o,'y1',1)} in a year</span></div>`;
 $('fx-now').innerHTML=snap(fx,`${f(fx.value,4)}<small>C$ per US$</small>`);
 $('btc-now').innerHTML=snap(btc,`US$${f(btc.value,0)}`);
+
+/* live prices: fetched by the browser each minute; if that fails, the daily closes above stay */
+const CB='https://api.coinbase.com/v2/';
+const LIVE={
+ fx:{o:fx,url:CB+'exchange-rates?currency=USD',read:j=>j.data.rates.CAD,name:'USD/CAD',num:v=>f(v,4),big:v=>`${f(v,4)}<small>C$ per US$</small>`},
+ btc:{o:btc,url:CB+'prices/BTC-USD/spot',read:j=>j.data.amount,name:'Bitcoin',num:v=>'US$'+f(v,0),big:v=>'US$'+f(v,0)}};
+async function live(id){
+ const c=LIVE[id],o=c.o;if(o.value==null)return;
+ try{
+  const r=await fetch(c.url,{cache:'no-store',signal:AbortSignal.timeout(10000)});
+  if(!r.ok)return;
+  const v=+c.read(await r.json());if(!(v>0))return;
+  const at=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  $('key-'+id).innerHTML=`<b>${c.num(v)}</b>${c.name}, live at ${esc(at)}`;
+  $(id+'-now').innerHTML=`<div class="v">${c.big(v)}</div><div class="d"><span>Live at ${esc(at)}</span><span>${tr(pct(v,o.value),'%',2)} vs last close</span></div><div class="d"><span>Last close ${c.num(o.value)}, ${day(o.date)}</span><span>${chg(o,'m1',1)} in a month</span><span>${chg(o,'ytd',1)} this year</span><span>${chg(o,'y1',1)} in a year</span></div>`;
+ }catch(e){}
+}
+const goLive=()=>{if(!document.hidden)Object.keys(LIVE).forEach(live)};
+goLive();setInterval(goLive,60000);document.addEventListener('visibilitychange',goLive);
 $('upd').textContent='Last refreshed '+D.updated.replace('T',' ').replace('Z',' UTC')+'.';
 
 /* charts */
