@@ -16,6 +16,10 @@ python3 refresh_data.py out/       # or into another folder
 
 If one source fails, its previous value from `data.json` is kept and the failure is listed under `warnings`, so an outage never blanks the page.
 
+The page also asks Coinbase for the current USD/CAD rate and bitcoin price when it opens, and every minute while it is in view. If that request fails, the last daily close is shown instead. The charts always use daily closes.
+
+`.github/workflows/refresh.yml` runs the script every day and commits the new data, so a site deployed from this repository stays up to date.
+
 To change the look, edit `template.html` (not `index.html`, which is regenerated).
 
 ## Sources
@@ -34,5 +38,6 @@ To change the look, edit `template.html` (not `index.html`, which is regenerated
 |---|---|
 | USD/CAD | Bank of Canada Valet FXUSDCAD (daily average, 2017 on); FRED DEXCAUS (Fed H.10 noon rate) before 2017 |
 | Bitcoin, USD | FRED CBBTCUSD (Coinbase daily close) |
+| Live USD/CAD and bitcoin | Coinbase public API (`/v2/exchange-rates`, `/v2/prices/BTC-USD/spot`), fetched in the browser |
 
 Notes: FRED drops requests with unfamiliar User-Agent strings, so the script sends a curl-style agent. StatCan's WDS API sometimes answers "product not released yet" for some vectors, which is why population comes from the table CSV.
