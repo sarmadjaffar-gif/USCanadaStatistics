@@ -9,7 +9,7 @@ Sources (no API keys needed):
   US      FRED fredgraph.csv (Federal Reserve Bank of St. Louis)
   Canada  Bank of Canada Valet API, Statistics Canada WDS API and table CSV
   Markets USD/CAD from the Bank of Canada Valet API (FRED DEXCAUS before 2017),
-          bitcoin in USD from Coinbase via FRED (CBBTCUSD)
+          bitcoin and Ethereum in USD from Coinbase via FRED (CBBTCUSD, CBETHUSD)
 
 Usage: python3 refresh_data.py [output_dir]
 If a single source fails, the previous value from data.json is kept and the
@@ -236,7 +236,7 @@ def build(old):
         s = statcan_table_series("17100009", "v1")
         ca["pop"] = {**latest(s, 4), "unit": "persons", "src": "Statistics Canada quarterly population estimate (table 17-10-0009, v1)"}
 
-    # --- Markets: USD/CAD and bitcoin (daily; history month-end, daily for the last ~13 months)
+    # --- Markets: USD/CAD, bitcoin and Ethereum (daily; history month-end, daily for the last ~13 months)
     daily_from = (datetime.now(timezone.utc) - timedelta(days=400)).strftime("%Y-%m-%d")
 
     def mkt_fx():
@@ -252,11 +252,17 @@ def build(old):
         mkt["btc"] = market_block(s, "Coinbase bitcoin price, USD, daily close (FRED: CBBTCUSD)", "USD")
         hist["btc"] = {"usd": market_history(s, daily_from)}
 
+    def mkt_eth():
+        s = fred("CBETHUSD", "2016-01-01")  # series starts 2016-05-18
+        mkt["eth"] = market_block(s, "Coinbase Ethereum price, USD, daily close (FRED: CBETHUSD)", "USD")
+        hist["eth"] = {"usd": market_history(s, daily_from)}
+
     for name in ("cpi", "rate", "money", "gdp", "unemp", "pop"):
         step("us", name, locals()[f"us_{name}"])
         step("ca", name, locals()[f"ca_{name}"])
     step("mkt", "fx", mkt_fx)
     step("mkt", "btc", mkt_btc)
+    step("mkt", "eth", mkt_eth)
 
     data.update(us=us, ca=ca, mkt=mkt, history=hist)
     return data
