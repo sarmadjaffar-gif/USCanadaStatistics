@@ -149,7 +149,7 @@ if(ui!=null&&ci!=null&&ur!=null&&cr!=null){
 const mk=D.mkt||{},fx=mk.fx||{},btc=mk.btc||{},eth=mk.eth||{};
 const key=[['US CPI, '+ym(g(us,'cpi').date),f(ui)+'%'],['Canada CPI, '+ym(g(ca,'cpi').date),f(ci)+'%'],
  ['Fed funds target',`${f(g(us,'rate').low,2)}–${f(ur,2)}%`],['BoC overnight target',f(cr,2)+'%'],
- ...(fx.value!=null?[['USD/CAD, '+day(fx.date),f(fx.value,4),'fx']]:[]),...(btc.value!=null?[['Bitcoin, '+day(btc.date),'US$'+f(btc.value,0),'btc']]:[]),...(eth.value!=null?[['Ethereum, '+day(eth.date),'US$'+f(eth.value,2),'eth']]:[])];
+ ...(fx.value!=null?[['USD/CAD, '+day(fx.date),f(fx.value,4),'fx']]:[]),...(btc.value!=null?[['Bitcoin, '+day(btc.date),'US$'+f(btc.value,0),'btc']]:[]),...(eth.value!=null?[['Ethereum, '+day(eth.date),'US$'+f(eth.value,0),'eth']]:[])];
 $('key').innerHTML=key.map(([l,v,id],i)=>`${i===4?'<div class="br"></div>':''}<div${id?` id="key-${id}"`:''}><b>${esc(v)}</b>${esc(l)}</div>`).join('');
 if(D.warnings&&D.warnings.length)$('warn').innerHTML=`<div class="warn">Some sources did not respond at the last refresh, so their previous readings are shown: ${esc(D.warnings.map(w=>w.split(':')[0]).join(', '))}.</div>`;
 
@@ -182,14 +182,14 @@ const chg=(o,k,n)=>o[k+'_value']?tr(pct(o.value,o[k+'_value']),'%',n):'n/a';
 const snap=(o,val)=>o.value==null?'<div class="v">n/a</div>':`<div class="v">${val}</div><div class="d"><span>${day(o.date)}</span><span>${chg(o,'d1',2)} on the day</span><span>${chg(o,'m1',1)} in a month</span><span>${chg(o,'ytd',1)} this year</span><span>${chg(o,'y1',1)} in a year</span></div>`;
 $('fx-now').innerHTML=snap(fx,`${f(fx.value,4)}<small>C$ per US$</small>`);
 $('btc-now').innerHTML=snap(btc,`US$${f(btc.value,0)}`);
-$('eth-now').innerHTML=snap(eth,`US$${f(eth.value,2)}`);
+$('eth-now').innerHTML=snap(eth,`US$${f(eth.value,0)}`);
 
 /* live prices: fetched by the browser each minute; if that fails, the daily closes above stay */
 const CB='https://api.coinbase.com/v2/';
 const LIVE={
  fx:{o:fx,url:CB+'exchange-rates?currency=USD',read:j=>j.data.rates.CAD,name:'USD/CAD',num:v=>f(v,4),big:v=>`${f(v,4)}<small>C$ per US$</small>`},
  btc:{o:btc,url:CB+'prices/BTC-USD/spot',read:j=>j.data.amount,name:'Bitcoin',num:v=>'US$'+f(v,0),big:v=>'US$'+f(v,0)},
- eth:{o:eth,url:CB+'prices/ETH-USD/spot',read:j=>j.data.amount,name:'Ethereum',num:v=>'US$'+f(v,2),big:v=>'US$'+f(v,2)}};
+ eth:{o:eth,url:CB+'prices/ETH-USD/spot',read:j=>j.data.amount,name:'Ethereum',num:v=>'US$'+f(v,0),big:v=>'US$'+f(v,0)}};
 async function live(id){
  const c=LIVE[id],o=c.o;if(o.value==null)return;
  try{
@@ -212,7 +212,7 @@ const CFG={
  rate:{ser:[['us','var(--us)','Fed'],['ca','var(--ca)','BoC']],rng:[['5y',5],['10y',10],['All','all']],zero:true,stepped:true,val:v=>f(v,2)+'%'},
  fx:{ser:[['usdcad','var(--us)','US$1 =']],rng:[['1y',1],['5y',5],['All','all']],val:v=>'C$'+f(v,4),tick:v=>v.toFixed(2)},
  btc:{ser:[['usd','var(--ca)','Bitcoin']],rng:[['1y',1],['5y',5],['All','all']],log:true,val:v=>'US$'+f(v,0),tick:v=>v>=1e6?'$'+(v/1e6)+'M':v>=1000?'$'+(v/1000)+'k':'$'+v},
- eth:{ser:[['usd','var(--us)','Ethereum']],rng:[['1y',1],['5y',5],['All','all']],log:true,val:v=>'US$'+f(v,2),tick:v=>v>=1000?'$'+(v/1000)+'k':'$'+v}};
+ eth:{ser:[['usd','var(--us)','Ethereum']],rng:[['1y',1],['5y',5],['All','all']],log:true,val:v=>'US$'+f(v,0),tick:v=>v>=1000?'$'+(v/1000)+'k':'$'+v}};
 const nice=(lo,hi)=>{const r=(hi-lo)||1,e=Math.pow(10,Math.floor(Math.log10(r/5))),m=r/5/e,st=(m>5?10:m>2?5:m>1?2:1)*e;return [Math.floor(lo/st)*st,Math.ceil(hi/st)*st,st]};
 const NS='http://www.w3.org/2000/svg';
 function draw(id){
